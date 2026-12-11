@@ -18,6 +18,7 @@ import { textToChunks, phonemizeChunk } from "./text.js";
 import { joinChunks } from "./audio.js";
 import { MODEL_CACHE, MODEL_CACHE_PREFIX, versionedUrl } from "./config.js";
 import { VoiceEncoder } from "./clone.js";
+import { fetchChunks } from "./fetch.js";
 
 const GRAPHS = ["text_encoder", "duration_predictor", "vector_estimator", "codec_decoder"];
 const CLONE_GRAPHS = ["speaker_encoder", "codec_encoder", "reference_encoder"];
@@ -36,7 +37,8 @@ const post = (msg, transfer) => self.postMessage(msg, transfer ?? []);
 /**
  * Fetch a manifest file once, then serve it from Cache Storage (works offline).
  * A file split for hosting (`parts` in assets.json, see scripts/build_dist.mjs)
- * is fetched piece by piece and cached whole under its own versioned URL.
+ * is fetched piece by piece and cached whole under its own versioned URL. Each
+ * piece is tried again on a passing failure (js/fetch.js).
  */
 async function cachedBytes(f, base) {
   const url = versionedUrl(f, base);
@@ -53,16 +55,11 @@ async function cachedBytes(f, base) {
   const chunks = [];
   let loaded = 0;
   for (const u of urls) {
-    const net = await fetch(u);
-    if (!net.ok) throw new Error(`${u}: HTTP ${net.status}`);
-    const reader = net.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      loaded += value.length;
+    const onBytes = (n) => {
+      loaded += n;
       post({ type: "progress", stage: "download", file, loaded, total: f.bytes });
-    }
+    };
+    chunks.push(...(await fetchChunks(u, { onBytes })));
   }
   const blob = new Blob(chunks);
   if (blob.size !== f.bytes) throw new Error(`${f.path}: got ${blob.size} bytes, expected ${f.bytes}`);
