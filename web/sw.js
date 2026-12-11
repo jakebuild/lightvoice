@@ -1,10 +1,10 @@
 // Offline shell: cache-first for the app's own files. The model, voices and
 // dictionary are cached separately by the worker (lightvoice-models-v1), so a
 // new app version doesn't re-download 345 MB.
-const SHELL = "lightvoice-shell-v7";
+const SHELL = "lightvoice-shell-v8";
 const SHELL_FILES = [
   "./", "index.html", "style.css", "manifest.webmanifest", "assets.json",
-  "js/app.js", "js/worker.js", "js/engine.js", "js/text.js", "js/audio.js", "js/config.js", "js/storage.js", "js/clone.js", "js/voices.js",
+  "js/app.js", "js/worker.js", "js/engine.js", "js/text.js", "js/audio.js", "js/config.js", "js/storage.js", "js/clone.js", "js/voices.js", "js/fetch.js",
   "g2p/sea_g2p_rs.js", "g2p/sea_g2p_rs_bg.wasm",
   // The page isn't controlled on its very first visit, so the runtime the worker
   // loads then would never pass through the fetch handler: precache it. (Its
